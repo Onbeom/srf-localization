@@ -1,4 +1,4 @@
-#include "srf_localization/nodes/ekf.hpp"
+#include "srf_localization/nodes/ekf_node.hpp"
 
 #include <algorithm>
 #include <array>
@@ -133,7 +133,7 @@ bool valid_diagonal(const std::vector<double>& value) {
 
 }  // namespace
 
-Ekf::Ekf(Context& context, std::string name, std::map<std::string, ParamValue> parameters)
+EkfNode::EkfNode(Context& context, std::string name, std::map<std::string, ParamValue> parameters)
     : Node(context, std::move(name), std::move(parameters)),
       frequency_(declare_parameter<double>("frequency", 30.0, [](double value) { return value > 0.0; })),
       odom_frame_(declare_parameter<std::string>("odom_frame", "odom")),
@@ -174,7 +174,7 @@ Ekf::Ekf(Context& context, std::string name, std::map<std::string, ParamValue> p
   timer_ = create_timer(1.0 / frequency_.value(), [this] { on_timer(); });
 }
 
-Ekf::Measurement Ekf::pick(const std::vector<bool>& config, const Measurement& values) const {
+EkfNode::Measurement EkfNode::pick(const std::vector<bool>& config, const Measurement& values) const {
   Measurement picked;
   for (const auto& item : values) {
     if (const auto index = static_cast<std::size_t>(kConfigIndex[static_cast<std::size_t>(item.state_index)]);
@@ -185,16 +185,16 @@ Ekf::Measurement Ekf::pick(const std::vector<bool>& config, const Measurement& v
   return picked;
 }
 
-Ekf::~Ekf() {
+EkfNode::~EkfNode() {
   shutdown();  // 타이머·구독 콜백이 멤버를 만지기 전에 멈춘다
 }
 
-void Ekf::enqueue(double stamp, Measurement pose, Measurement twist, double pose_threshold, double twist_threshold) {
+void EkfNode::enqueue(double stamp, Measurement pose, Measurement twist, double pose_threshold, double twist_threshold) {
   std::lock_guard<std::mutex> lock(queue_mutex_);
   queue_.push_back(Pending{stamp, std::move(pose), std::move(twist), pose_threshold, twist_threshold});
 }
 
-void Ekf::on_odom(const msgs::Odometry& message) {
+void EkfNode::on_odom(const msgs::Odometry& message) {
   Measurement pose_values = {
       {X, message.pose.pose.position.x, message.pose.covariance[0]},
       {Y, message.pose.pose.position.y, message.pose.covariance[7]},
@@ -209,7 +209,7 @@ void Ekf::on_odom(const msgs::Odometry& message) {
           odom0_twist_rejection_threshold_.value());
 }
 
-void Ekf::on_imu(const msgs::Imu& message) {
+void EkfNode::on_imu(const msgs::Imu& message) {
   Measurement pose_values;
   if (message.orientation_covariance[0] != -1.0) {  // ROS: -1이면 방향 값이 없다
     double yaw = yaw_of(message.orientation);
@@ -227,7 +227,7 @@ void Ekf::on_imu(const msgs::Imu& message) {
           imu0_twist_rejection_threshold_.value());
 }
 
-void Ekf::on_timer() {
+void EkfNode::on_timer() {
   std::vector<Pending> queue;
   {
     std::lock_guard<std::mutex> lock(queue_mutex_);
@@ -260,7 +260,7 @@ void Ekf::on_timer() {
   }
 }
 
-void Ekf::predict(double dt) {
+void EkfNode::predict(double dt) {
   if (dt <= 0.0) {
     return;
   }
@@ -286,7 +286,7 @@ void Ekf::predict(double dt) {
   }
 }
 
-bool Ekf::correct(const Measurement& measurement, double threshold) {
+bool EkfNode::correct(const Measurement& measurement, double threshold) {
   if (measurement.empty()) {
     return false;
   }
@@ -372,7 +372,7 @@ bool Ekf::correct(const Measurement& measurement, double threshold) {
   return true;
 }
 
-void Ekf::publish_filtered(double stamp) {
+void EkfNode::publish_filtered(double stamp) {
   const double x = state_[X];
   const double y = state_[Y];
   const double yaw = state_[YAW];

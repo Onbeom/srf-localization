@@ -8,14 +8,22 @@
 
 | 헤더 | 내용 |
 |---|---|
-| `srf_localization/nodes/diff_drive_odometry.hpp` | `DiffDriveOdometry`, `ODOM_TOPIC_NAME` — [문서](docs/diff_drive_odometry.md) |
-| `srf_localization/nodes/ekf.hpp` | `Ekf`, `FILTERED_TOPIC_NAME` — [문서](docs/ekf.md) |
+| `srf_localization/nodes/diff_drive_odometry_node.hpp` | `DiffDriveOdometryNode`, `ODOM_TOPIC_NAME` — [문서](docs/diff_drive_odometry.md) |
+| `srf_localization/nodes/ekf_node.hpp` | `EkfNode`, `FILTERED_TOPIC_NAME` — [문서](docs/ekf.md) |
 
 ```cpp
-auto odometry = std::make_unique<srf_localization::DiffDriveOdometry>(context, "diff_drive_odometry",
+auto odometry = std::make_unique<srf_localization::DiffDriveOdometryNode>(context, "diff_drive_odometry",
     std::map<std::string, srf_engine::ParamValue>{{"wheel_radius", 0.033}, {"wheel_separation", 0.16}, {"publish_tf", false}});
-auto ekf = std::make_unique<srf_localization::Ekf>(context);  // odom + imu → odometry/filtered, odom → base_footprint
+auto ekf = std::make_unique<srf_localization::EkfNode>(context);  // odom + imu → odometry/filtered, odom → base_footprint
 ```
+
+## 뷰어 플러그인
+
+이 라이브러리의 웹 뷰어 표시는 여기 `viz/`에 있고(srf-nav와 같은 방식), srf-viz의 `srf_viz::web` target이 있는 곳에서만 빌드된다:
+
+| 뷰어 | Target | 등록 |
+|---|---|---|
+| 웹 | `srf_localization::viz_web` | `srf_localization::viz::register_web_plugins(registry, {"odometry"})` (`srf_localization_web_plugins.hpp`) — `odom` · `odometry/filtered` 위치 화살표와 로봇이 지나온 길을 2D · 3D 화면에 그린다. 두 토픽을 중계한다 (`/plugins/odometry.js`, 패널 없음) |
 
 ## 빌드
 

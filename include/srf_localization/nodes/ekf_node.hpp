@@ -22,10 +22,10 @@ inline constexpr const char* FILTERED_TOPIC_NAME = "odometry/filtered";
 
 // robot_localization의 ekf_node 흉내 (2D, two_d_mode):
 // 상태 [x, y, yaw, v, w]를 일정 속도 모델로 예측하고 바퀴 오도메트리/IMU로 고친다.
-class Ekf final : public srf_engine::Node {
+class EkfNode final : public srf_engine::Node {
  public:
-  ~Ekf() override;
-  explicit Ekf(srf_engine::Context& context, std::string name = "ekf_filter_node", std::map<std::string, srf_engine::ParamValue> parameters = {});
+  ~EkfNode() override;
+  explicit EkfNode(srf_engine::Context& context, std::string name = "ekf_filter_node", std::map<std::string, srf_engine::ParamValue> parameters = {});
 
   [[nodiscard]] std::array<double, 5> state() const { return state_; }
   [[nodiscard]] std::uint64_t rejected() const { return rejected_.load(std::memory_order_relaxed); }

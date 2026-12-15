@@ -42,8 +42,8 @@ option(SRF_LOCALIZATION_BUILD_TESTS "Build srf_localization tests" ${_srf_locali
 
 # Localization: wheel odometry (diff_drive_odometry) and the EKF that fuses odometry and IMU (ekf).
 add_library(srf_localization STATIC
-  src/nodes/diff_drive_odometry.cpp
-  src/nodes/ekf.cpp
+  src/nodes/diff_drive_odometry_node.cpp
+  src/nodes/ekf_node.cpp
 )
 add_library(srf_localization::srf_localization ALIAS srf_localization)
 target_include_directories(srf_localization PUBLIC
@@ -63,6 +63,10 @@ if(SRF_LOCALIZATION_BUILD_TESTS)
   target_compile_options(srf_localization_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME srf_localization_tests COMMAND srf_localization_tests)
 endif()
+
+# Viewer plugin (optional): built only when srf_viz::web exists (srf-viz added before this library).
+# App viewers built elsewhere add viz/ themselves, like srf-nav's viz/.
+add_subdirectory(viz)
 
 install(TARGETS srf_localization ARCHIVE DESTINATION lib)
 install(DIRECTORY include/ DESTINATION include)

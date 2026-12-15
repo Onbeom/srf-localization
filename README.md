@@ -8,14 +8,22 @@ Part of the [srf family](https://github.com/dooboostore-robotics/srf#the-srf-fam
 
 | Header | Contents |
 |---|---|
-| `srf_localization/nodes/diff_drive_odometry.hpp` | `DiffDriveOdometry`, `ODOM_TOPIC_NAME` — [docs](docs/diff_drive_odometry.md) |
-| `srf_localization/nodes/ekf.hpp` | `Ekf`, `FILTERED_TOPIC_NAME` — [docs](docs/ekf.md) |
+| `srf_localization/nodes/diff_drive_odometry_node.hpp` | `DiffDriveOdometryNode`, `ODOM_TOPIC_NAME` — [docs](docs/diff_drive_odometry.md) |
+| `srf_localization/nodes/ekf_node.hpp` | `EkfNode`, `FILTERED_TOPIC_NAME` — [docs](docs/ekf.md) |
 
 ```cpp
-auto odometry = std::make_unique<srf_localization::DiffDriveOdometry>(context, "diff_drive_odometry",
+auto odometry = std::make_unique<srf_localization::DiffDriveOdometryNode>(context, "diff_drive_odometry",
     std::map<std::string, srf_engine::ParamValue>{{"wheel_radius", 0.033}, {"wheel_separation", 0.16}, {"publish_tf", false}});
-auto ekf = std::make_unique<srf_localization::Ekf>(context);  // odom + imu → odometry/filtered, odom → base_footprint
+auto ekf = std::make_unique<srf_localization::EkfNode>(context);  // odom + imu → odometry/filtered, odom → base_footprint
 ```
+
+## Viewer plugin
+
+The web viewer display for this library lives here in `viz/` (like srf-nav's), built only where srf-viz's `srf_viz::web` exists:
+
+| Viewer | Target | Register |
+|---|---|---|
+| Web | `srf_localization::viz_web` | `srf_localization::viz::register_web_plugins(registry, {"odometry"})` (`srf_localization_web_plugins.hpp`) — `odom` and `odometry/filtered` as position arrows and the robot trail on the 2D/3D views; relays both topics (`/plugins/odometry.js`, no panel) |
 
 ## Build
 

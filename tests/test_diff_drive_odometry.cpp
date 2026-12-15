@@ -4,7 +4,7 @@
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/node.hpp"
 #include "srf_engine/time/time.hpp"
-#include "srf_localization/nodes/diff_drive_odometry.hpp"
+#include "srf_localization/nodes/diff_drive_odometry_node.hpp"
 
 #include "test_framework.hpp"
 
@@ -12,7 +12,7 @@ SRF_TEST(diff_drive_odometry_integrates_wheels) {
   srf_engine::Context::Options options;
   options.time_source = std::make_shared<srf_engine::SimulatedTimeSource>();
   srf_engine::Context context(options);
-  srf_localization::DiffDriveOdometry odometry(context, "odom", {{"publish_tf", false}});
+  srf_localization::DiffDriveOdometryNode odometry(context, "odom", {{"publish_tf", false}});
   srf_engine::msgs::Odometry latest;
   bool received = false;
   srf_engine::Node monitor(context, "monitor");

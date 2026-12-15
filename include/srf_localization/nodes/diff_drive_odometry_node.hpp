@@ -16,9 +16,9 @@ inline constexpr const char* ODOM_TOPIC_NAME = "odom";
 
 // 차동 구동 오도메트리: joint_states의 바퀴 회전각을 적분해 odom 좌표계의 로봇 위치를 추정한다.
 // odom 토픽과 (publish_tf=True면) odom -> base_frame TF를 낸다.
-class DiffDriveOdometry final : public srf_engine::Node {
+class DiffDriveOdometryNode final : public srf_engine::Node {
  public:
-  explicit DiffDriveOdometry(srf_engine::Context& context, std::string name = "diff_drive_odometry",
+  explicit DiffDriveOdometryNode(srf_engine::Context& context, std::string name = "diff_drive_odometry",
                              std::map<std::string, srf_engine::ParamValue> parameters = {});
 
   [[nodiscard]] double x() const { return x_; }

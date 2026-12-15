@@ -1,4 +1,4 @@
-#include "srf_localization/nodes/diff_drive_odometry.hpp"
+#include "srf_localization/nodes/diff_drive_odometry_node.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -34,7 +34,7 @@ bool valid_diagonal(const std::vector<double>& value) {
 
 }  // namespace
 
-DiffDriveOdometry::DiffDriveOdometry(Context& context, std::string name,
+DiffDriveOdometryNode::DiffDriveOdometryNode(Context& context, std::string name,
                                      std::map<std::string, ParamValue> parameters)
     : Node(context, std::move(name), std::move(parameters)),
       wheel_radius_(declare_parameter<double>("wheel_radius", 0.033, [](double value) { return value > 0.0; })),
@@ -55,7 +55,7 @@ DiffDriveOdometry::DiffDriveOdometry(Context& context, std::string name,
                                              [this](const msgs::JointState& message) { on_joint_states(message); });
 }
 
-void DiffDriveOdometry::on_joint_states(const msgs::JointState& message) {
+void DiffDriveOdometryNode::on_joint_states(const msgs::JointState& message) {
   double left = 0.0;
   double right = 0.0;
   bool has_left = false;
@@ -119,7 +119,7 @@ void DiffDriveOdometry::on_joint_states(const msgs::JointState& message) {
   publish_odometry(stamp, linear, angular);
 }
 
-void DiffDriveOdometry::publish_odometry(double stamp, double linear, double angular) {
+void DiffDriveOdometryNode::publish_odometry(double stamp, double linear, double angular) {
   msgs::Odometry odometry;
   odometry.header.stamp = stamp;
   odometry.header.frame_id = odom_frame_.value();

@@ -77,11 +77,11 @@ Like every node, it also has the `log_level` parameter and the parameter service
 
 ```cpp
 #include "srf_engine/app.hpp"
-#include "srf_localization/nodes/diff_drive_odometry.hpp"
+#include "srf_localization/nodes/diff_drive_odometry_node.hpp"
 
 srf_engine::App app([](srf_engine::Context& context) {
   std::vector<std::unique_ptr<srf_engine::Node>> nodes;
-  nodes.push_back(std::make_unique<srf_localization::DiffDriveOdometry>(
+  nodes.push_back(std::make_unique<srf_localization::DiffDriveOdometryNode>(
       context, "diff_drive_odometry",
       std::map<std::string, srf_engine::ParamValue>{
           {"wheel_radius", 0.05},
@@ -114,5 +114,5 @@ The current estimate can also be read directly from the node: `odometry.x()`, `y
 
 ## Source locations
 
-- [`include/srf_localization/nodes/diff_drive_odometry.hpp`](../include/srf_localization/nodes/diff_drive_odometry.hpp)
-- [`src/nodes/diff_drive_odometry.cpp`](../src/nodes/diff_drive_odometry.cpp)
+- [`include/srf_localization/nodes/diff_drive_odometry_node.hpp`](../include/srf_localization/nodes/diff_drive_odometry_node.hpp)
+- [`src/nodes/diff_drive_odometry_node.cpp`](../src/nodes/diff_drive_odometry_node.cpp)

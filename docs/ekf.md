@@ -86,8 +86,8 @@ sequenceDiagram
 ## Example
 
 ```cpp
-#include "srf_localization/nodes/diff_drive_odometry.hpp"
-#include "srf_localization/nodes/ekf.hpp"
+#include "srf_localization/nodes/diff_drive_odometry_node.hpp"
+#include "srf_localization/nodes/ekf_node.hpp"
 
 // 15 elements: x y z roll pitch yaw | vx vy vz vroll vpitch vyaw | ax ay az
 std::vector<bool> odom_config(15, false);
@@ -96,9 +96,9 @@ odom_config[11] = true;   // vyaw
 std::vector<bool> imu_config(15, false);
 imu_config[11] = true;    // vyaw (gyro)
 
-nodes.push_back(std::make_unique<srf_localization::DiffDriveOdometry>(
+nodes.push_back(std::make_unique<srf_localization::DiffDriveOdometryNode>(
     context, "diff_drive_odometry", std::map<std::string, srf_engine::ParamValue>{{"publish_tf", false}}));
-nodes.push_back(std::make_unique<srf_localization::Ekf>(
+nodes.push_back(std::make_unique<srf_localization::EkfNode>(
     context, "ekf_filter_node",
     std::map<std::string, srf_engine::ParamValue>{
         {"odom0", std::string("odom")},
@@ -133,5 +133,5 @@ You can also inspect the filter directly: state via `ekf.state()` (`[x, y, yaw, 
 
 ## Source locations
 
-- [`include/srf_localization/nodes/ekf.hpp`](../include/srf_localization/nodes/ekf.hpp)
-- [`src/nodes/ekf.cpp`](../src/nodes/ekf.cpp)
+- [`include/srf_localization/nodes/ekf_node.hpp`](../include/srf_localization/nodes/ekf_node.hpp)
+- [`src/nodes/ekf_node.cpp`](../src/nodes/ekf_node.cpp)
