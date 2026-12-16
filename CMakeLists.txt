@@ -57,6 +57,7 @@ if(SRF_LOCALIZATION_BUILD_TESTS)
   enable_testing()
   add_executable(srf_localization_tests
     tests/test_diff_drive_odometry.cpp
+    tests/test_ekf.cpp
     ${SRF_ENGINE_SOURCE_DIR}/tests/test_main.cpp)
   target_include_directories(srf_localization_tests PRIVATE ${SRF_ENGINE_SOURCE_DIR}/tests)
   target_link_libraries(srf_localization_tests PRIVATE srf_localization::srf_localization)

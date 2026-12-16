@@ -135,11 +135,15 @@ bool valid_diagonal(const std::vector<double>& value) {
 
 EkfNode::EkfNode(Context& context, std::string name, std::map<std::string, ParamValue> parameters)
     : Node(context, std::move(name), std::move(parameters)),
-      frequency_(declare_parameter<double>("frequency", 30.0, [](double value) { return value > 0.0; })),
+      frequency_(declare_parameter<double>("frequency", 30.0, [](double value) { return value > 0.0; },
+                                            [this](double frequency) {
+                                              timer_.cancel();  // 서비스로 바꾸면 그 주기로 다시
+                                              timer_ = create_timer(1.0 / frequency, [this] { on_timer(); });
+                                            })),
       odom_frame_(declare_parameter<std::string>("odom_frame", "odom")),
       base_link_frame_(declare_parameter<std::string>("base_link_frame", "base_footprint")),
       publish_tf_(declare_parameter<bool>("publish_tf", true)),
-      odom0_(declare_parameter<std::string>("odom0", "")),
+      odom0_(declare_parameter<std::string>("odom0", "", msgs::rcl_interfaces::ParameterDescriptor{.read_only = true})),  // 켤 때 구독을 정해 읽기 전용
       odom0_config_(declare_parameter<std::vector<bool>>("odom0_config", std::vector<bool>(15, false), valid_flags)),
       odom0_pose_rejection_threshold_(
           declare_parameter<double>("odom0_pose_rejection_threshold", std::numeric_limits<double>::infinity(),
@@ -147,7 +151,7 @@ EkfNode::EkfNode(Context& context, std::string name, std::map<std::string, Param
       odom0_twist_rejection_threshold_(
           declare_parameter<double>("odom0_twist_rejection_threshold", std::numeric_limits<double>::infinity(),
                                     [](double value) { return value > 0.0; })),
-      imu0_(declare_parameter<std::string>("imu0", "")),
+      imu0_(declare_parameter<std::string>("imu0", "", msgs::rcl_interfaces::ParameterDescriptor{.read_only = true})),
       imu0_config_(declare_parameter<std::vector<bool>>("imu0_config", std::vector<bool>(15, false), valid_flags)),
       imu0_relative_(declare_parameter<bool>("imu0_relative", false)),
       imu0_pose_rejection_threshold_(
@@ -161,7 +165,8 @@ EkfNode::EkfNode(Context& context, std::string name, std::map<std::string, Param
           {0.05, 0.05, 0.06, 0.03, 0.03, 0.06, 0.025, 0.025, 0.04, 0.01, 0.01, 0.02, 0.01, 0.01, 0.015},
           valid_diagonal)),
       initial_estimate_covariance_(declare_parameter<std::vector<double>>(
-          "initial_estimate_covariance", std::vector<double>(15, 1e-9), valid_diagonal)),
+          "initial_estimate_covariance", std::vector<double>(15, 1e-9), msgs::rcl_interfaces::ParameterDescriptor{.read_only = true},
+          valid_diagonal)),  // 켤 때 한 번만 쓴다
       broadcaster_(*this) {
   covariance_ = diagonal5(initial_estimate_covariance_.value());
   if (!odom0_.value().empty()) {

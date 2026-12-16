@@ -65,21 +65,21 @@ sequenceDiagram
 
 | Name | Type | Default | Validation | Description |
 |---|---|---|---|---|
-| `frequency` | double | `30.0` | > 0 | Processing and publish rate (Hz) |
+| `frequency` | double | `30.0` | > 0 | Processing and publish rate (Hz). Changing it rebuilds the timer |
 | `odom_frame` | string | `"odom"` | | Parent frame |
 | `base_link_frame` | string | `"base_footprint"` | | Child frame |
 | `publish_tf` | bool | `true` | | Whether to publish TF |
-| `odom0` | string | `""` | | Odometry topic name |
+| `odom0` | string | `""` | | Odometry topic name (read-only) |
 | `odom0_config` | bool[15] | all `false` | 15 values | Select values to use |
 | `odom0_pose_rejection_threshold` | double | `inf` | > 0 | Pose group rejection (Mahalanobis distance) |
 | `odom0_twist_rejection_threshold` | double | `inf` | > 0 | Twist group rejection |
-| `imu0` | string | `""` | | IMU topic name |
+| `imu0` | string | `""` | | IMU topic name (read-only) |
 | `imu0_config` | bool[15] | all `false` | 15 values | Select values to use |
 | `imu0_relative` | bool | `false` | | Take the first yaw as 0 |
 | `imu0_pose_rejection_threshold` | double | `inf` | > 0 | |
 | `imu0_twist_rejection_threshold` | double | `inf` | > 0 | |
 | `process_noise_covariance` | double[15] | `[0.05, 0.05, 0.06, 0.03, 0.03, 0.06, 0.025, 0.025, 0.04, 0.01, 0.01, 0.02, 0.01, 0.01, 0.015]` | 15 values, ≥ 0 | Diagonal only. Elements 0, 1, 5, 6, 11 are used |
-| `initial_estimate_covariance` | double[15] | all `1e-9` | 15 values, ≥ 0 | Initial covariance diagonal |
+| `initial_estimate_covariance` | double[15] | all `1e-9` | 15 values, ≥ 0 | Initial covariance diagonal (read-only) |
 
 > Note: the default `odom0` and `imu0` are empty, so **if you configure nothing there is no input**. Always provide topic names and configs.
 
