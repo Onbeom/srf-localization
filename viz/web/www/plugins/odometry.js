@@ -85,7 +85,7 @@ function draw3dOdometry() {
     if (!frame) continue;
     const point = transformPoint(frame, message.pose.position.x, message.pose.position.y);
     const yaw = frame.yaw + yawOf(message.pose.orientation);
-    const z = 0.05;
+    const z = (frame.z || 0) + (message.pose.position.z || 0) + 0.05;  // 나는 로봇 (odom 의 z) 은 그 높이에
     const origin = project3d(point.x, point.y, z);
     const tip = project3d(point.x + Math.cos(yaw) * 0.35, point.y + Math.sin(yaw) * 0.35, z);
     if (!origin || !tip) continue;

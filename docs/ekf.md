@@ -80,6 +80,7 @@ sequenceDiagram
 | `imu0_twist_rejection_threshold` | double | `inf` | > 0 | |
 | `process_noise_covariance` | double[15] | `[0.05, 0.05, 0.06, 0.03, 0.03, 0.06, 0.025, 0.025, 0.04, 0.01, 0.01, 0.02, 0.01, 0.01, 0.015]` | 15 values, ≥ 0 | Diagonal only. Elements 0, 1, 5, 6, 11 are used |
 | `initial_estimate_covariance` | double[15] | all `1e-9` | 15 values, ≥ 0 | Initial covariance diagonal (read-only) |
+| `two_d_mode` | bool | `true` | | `false`: 3D for robots with altitude (drones) — adds `z`, `vy`, `vz` (config / noise indices 2, 7, 8; odom pose cov `[14]`, twist cov `[7]`, `[14]`), predicts `x,y += (vx·cos − vy·sin, vx·sin + vy·cos)·dt`, `z += vz·dt`, and publishes `z` / `linear.y` / `linear.z` and their covariance. No roll / pitch. Read-only |
 
 > Note: the default `odom0` and `imu0` are empty, so **if you configure nothing there is no input**. Always provide topic names and configs.
 
@@ -114,7 +115,7 @@ You can also inspect the filter directly: state via `ekf.state()` (`[x, y, yaw, 
 ## Differences from ROS 2
 
 - Only one `odom0` and one `imu0` input (no `odom1`, `pose0`, `twist0`, etc.).
-- 2D only (as if `two_d_mode` were always on). No acceleration state and no 3D orientation.
+- 2D by default (`two_d_mode` defaults to `true`, robot_localization's default is `false`). With `two_d_mode: false` it adds height and lateral / vertical speed (`z`, `vy`, `vz`) but still no roll / pitch and no acceleration state.
 - Parameter names and the 15-element config order match robot_localization, so configurations are easy to carry over.
 - The default node name is also the same: `ekf_filter_node`.
 

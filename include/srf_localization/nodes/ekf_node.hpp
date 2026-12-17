@@ -20,19 +20,20 @@ namespace srf_localization {
 
 inline constexpr const char* FILTERED_TOPIC_NAME = "odometry/filtered";
 
-// robot_localization의 ekf_node 흉내 (2D, two_d_mode):
-// 상태 [x, y, yaw, v, w]를 일정 속도 모델로 예측하고 바퀴 오도메트리/IMU로 고친다.
+// robot_localization의 ekf_node 흉내:
+// 상태 [x, y, yaw, v, w]를 일정 속도 모델로 예측하고 바퀴 오도메트리/IMU로 고친다 (two_d_mode=true, 기본).
+// two_d_mode=false (드론처럼 높이가 있는 로봇) 이면 [z, vy, vz] 를 더해 높이 · 옆 · 위아래 속도까지 추정한다.
 class EkfNode final : public srf_engine::Node {
  public:
   ~EkfNode() override;
   explicit EkfNode(srf_engine::Context& context, std::string name = "ekf_filter_node", std::map<std::string, srf_engine::ParamValue> parameters = {});
 
-  [[nodiscard]] std::array<double, 5> state() const { return state_; }
+  [[nodiscard]] std::array<double, 5> state() const { return {state_[0], state_[1], state_[2], state_[3], state_[4]}; }
   [[nodiscard]] std::uint64_t rejected() const { return rejected_.load(std::memory_order_relaxed); }
   [[nodiscard]] std::uint64_t late() const { return late_.load(std::memory_order_relaxed); }
 
   struct MeasurementItem {
-    int state_index = 0;  // X=0, Y=1, YAW=2, V=3, W=4
+    int state_index = 0;  // X=0, Y=1, YAW=2, V=3, W=4 (two_d_mode=false 면 Z=5, VY=6, VZ=7 도)
     double value = 0.0;
     double variance = 0.0;
   };
@@ -71,9 +72,11 @@ class EkfNode final : public srf_engine::Node {
   srf_engine::Parameter<double> imu0_twist_rejection_threshold_;
   srf_engine::Parameter<std::vector<double>> process_noise_covariance_;
   srf_engine::Parameter<std::vector<double>> initial_estimate_covariance_;
+  srf_engine::Parameter<bool> two_d_mode_;
+  int n_ = 5;  // 상태 수: two_d_mode 면 5, 아니면 8 (켤 때 정한다)
 
-  std::array<double, 5> state_{};
-  std::array<double, 25> covariance_{};
+  std::array<double, 8> state_{};
+  std::array<double, 64> covariance_{};  // n_ x n_ (행 우선, 폭 n_)
   std::optional<double> time_;
   std::optional<double> imu_yaw_offset_;
   std::vector<Pending> queue_;

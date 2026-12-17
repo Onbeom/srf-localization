@@ -17,49 +17,53 @@ constexpr int Y = 1;
 constexpr int YAW = 2;
 constexpr int V = 3;
 constexpr int W = 4;
+constexpr int Z = 5;   // 여기부터는 two_d_mode=false 에서만
+constexpr int VY = 6;
+constexpr int VZ = 7;
 constexpr double kFloor = 1e-9;
-constexpr std::array<int, 5> kConfigIndex = {0, 1, 5, 6, 11};  // robot_localization 15개 순서에서의 자리
+constexpr std::array<int, 8> kConfigIndex = {0, 1, 5, 6, 11, 2, 7, 8};  // robot_localization 15개 순서에서의 자리
 
 double wrap_angle(double angle) { return std::atan2(std::sin(angle), std::cos(angle)); }
 
-using Matrix5 = std::array<double, 25>;
+// n x n 행렬 (행 우선, 폭 n). n = 5 (2D) 면 예전 5 x 5 계산과 같은 순서 · 같은 값이다.
+using Matrix = std::array<double, 64>;
 
-Matrix5 identity5() {
-  Matrix5 result{};
-  for (int i = 0; i < 5; ++i) {
-    result[static_cast<std::size_t>(i * 5 + i)] = 1.0;
+Matrix identity(int n) {
+  Matrix result{};
+  for (int i = 0; i < n; ++i) {
+    result[static_cast<std::size_t>(i * n + i)] = 1.0;
   }
   return result;
 }
 
-Matrix5 multiply5(const Matrix5& a, const Matrix5& b) {
-  Matrix5 result{};
-  for (int r = 0; r < 5; ++r) {
-    for (int c = 0; c < 5; ++c) {
+Matrix multiply(const Matrix& a, const Matrix& b, int n) {
+  Matrix result{};
+  for (int r = 0; r < n; ++r) {
+    for (int c = 0; c < n; ++c) {
       double sum = 0.0;
-      for (int k = 0; k < 5; ++k) {
-        sum += a[static_cast<std::size_t>(r * 5 + k)] * b[static_cast<std::size_t>(k * 5 + c)];
+      for (int k = 0; k < n; ++k) {
+        sum += a[static_cast<std::size_t>(r * n + k)] * b[static_cast<std::size_t>(k * n + c)];
       }
-      result[static_cast<std::size_t>(r * 5 + c)] = sum;
+      result[static_cast<std::size_t>(r * n + c)] = sum;
     }
   }
   return result;
 }
 
-Matrix5 transpose5(const Matrix5& a) {
-  Matrix5 result{};
-  for (int r = 0; r < 5; ++r) {
-    for (int c = 0; c < 5; ++c) {
-      result[static_cast<std::size_t>(r * 5 + c)] = a[static_cast<std::size_t>(c * 5 + r)];
+Matrix transpose(const Matrix& a, int n) {
+  Matrix result{};
+  for (int r = 0; r < n; ++r) {
+    for (int c = 0; c < n; ++c) {
+      result[static_cast<std::size_t>(r * n + c)] = a[static_cast<std::size_t>(c * n + r)];
     }
   }
   return result;
 }
 
-Matrix5 diagonal5(const std::vector<double>& values15) {
-  Matrix5 result{};
-  for (int i = 0; i < 5; ++i) {
-    result[static_cast<std::size_t>(i * 5 + i)] = values15[static_cast<std::size_t>(kConfigIndex[i])];
+Matrix diagonal(const std::vector<double>& values15, int n) {
+  Matrix result{};
+  for (int i = 0; i < n; ++i) {
+    result[static_cast<std::size_t>(i * n + i)] = values15[static_cast<std::size_t>(kConfigIndex[static_cast<std::size_t>(i)])];
   }
   return result;
 }
@@ -167,8 +171,10 @@ EkfNode::EkfNode(Context& context, std::string name, std::map<std::string, Param
       initial_estimate_covariance_(declare_parameter<std::vector<double>>(
           "initial_estimate_covariance", std::vector<double>(15, 1e-9), msgs::rcl_interfaces::ParameterDescriptor{.read_only = true},
           valid_diagonal)),  // 켤 때 한 번만 쓴다
+      two_d_mode_(declare_parameter<bool>("two_d_mode", true, msgs::rcl_interfaces::ParameterDescriptor{.read_only = true})),  // 상태 수를 정해 읽기 전용
+      n_(two_d_mode_.value() ? 5 : 8),
       broadcaster_(*this) {
-  covariance_ = diagonal5(initial_estimate_covariance_.value());
+  covariance_ = diagonal(initial_estimate_covariance_.value(), n_);
   if (!odom0_.value().empty()) {
     odom_subscription_ =
         subscribe<msgs::Odometry>(odom0_.value(), [this](const msgs::Odometry& message) { on_odom(message); });
@@ -209,6 +215,12 @@ void EkfNode::on_odom(const msgs::Odometry& message) {
       {V, message.twist.twist.linear.x, message.twist.covariance[0]},
       {W, message.twist.twist.angular.z, message.twist.covariance[35]},
   };
+  if (!two_d_mode_.value()) {
+    // shortcut: roll · pitch 는 추정하지 않는다 (z 는 odom 의 z 그대로, 기울기를 보지 않는 수평 모델), IMU 로 기울기를 맞춰야 하는 로봇이 생기면 6 자유도 상태로 넓힌다
+    pose_values.push_back({Z, message.pose.pose.position.z, message.pose.covariance[14]});
+    twist_values.push_back({VY, message.twist.twist.linear.y, message.twist.covariance[7]});
+    twist_values.push_back({VZ, message.twist.twist.linear.z, message.twist.covariance[14]});
+  }
   enqueue(message.header.stamp, pick(odom0_config_.value(), pose_values),
           pick(odom0_config_.value(), twist_values), odom0_pose_rejection_threshold_.value(),
           odom0_twist_rejection_threshold_.value());
@@ -269,6 +281,8 @@ void EkfNode::predict(double dt) {
   if (dt <= 0.0) {
     return;
   }
+  const int n = n_;
+  const auto at = [n](int r, int c) { return static_cast<std::size_t>(r * n + c); };
   const double x = state_[X];
   const double y = state_[Y];
   const double yaw = state_[YAW];
@@ -276,18 +290,31 @@ void EkfNode::predict(double dt) {
   const double w = state_[W];
   const double c = std::cos(yaw);
   const double s = std::sin(yaw);
-  state_ = {x + v * c * dt, y + v * s * dt, wrap_angle(yaw + w * dt), v, w};
-
-  Matrix5 f = identity5();
-  f[static_cast<std::size_t>(X * 5 + YAW)] = -v * s * dt;
-  f[static_cast<std::size_t>(X * 5 + V)] = c * dt;
-  f[static_cast<std::size_t>(Y * 5 + YAW)] = v * c * dt;
-  f[static_cast<std::size_t>(Y * 5 + V)] = s * dt;
-  f[static_cast<std::size_t>(YAW * 5 + W)] = dt;
-  const Matrix5 q = diagonal5(process_noise_covariance_.value());
-  covariance_ = multiply5(multiply5(f, covariance_), transpose5(f));
-  for (int i = 0; i < 5; ++i) {
-    covariance_[static_cast<std::size_t>(i * 5 + i)] += q[static_cast<std::size_t>(i * 5 + i)] * dt;
+  Matrix f = identity(n);
+  if (n == 5) {  // 2D: 예전 식 그대로 (비트 단위로 같게)
+    state_[X] = x + v * c * dt;
+    state_[Y] = y + v * s * dt;
+    f[at(X, YAW)] = -v * s * dt;
+    f[at(Y, YAW)] = v * c * dt;
+  } else {  // 3D: 옆 속도 vy (몸 좌표) 와 위아래 속도 vz 도 적분한다
+    const double vy = state_[VY];
+    state_[X] = x + (v * c - vy * s) * dt;
+    state_[Y] = y + (v * s + vy * c) * dt;
+    state_[Z] += state_[VZ] * dt;
+    f[at(X, YAW)] = (-v * s - vy * c) * dt;
+    f[at(Y, YAW)] = (v * c - vy * s) * dt;
+    f[at(X, VY)] = -s * dt;
+    f[at(Y, VY)] = c * dt;
+    f[at(Z, VZ)] = dt;
+  }
+  state_[YAW] = wrap_angle(yaw + w * dt);
+  f[at(X, V)] = c * dt;
+  f[at(Y, V)] = s * dt;
+  f[at(YAW, W)] = dt;
+  const Matrix q = diagonal(process_noise_covariance_.value(), n);
+  covariance_ = multiply(multiply(f, covariance_, n), transpose(f, n), n);
+  for (int i = 0; i < n; ++i) {
+    covariance_[at(i, i)] += q[at(i, i)] * dt;
   }
 }
 
@@ -295,6 +322,7 @@ bool EkfNode::correct(const Measurement& measurement, double threshold) {
   if (measurement.empty()) {
     return false;
   }
+  const int dim = n_;
   const int n = static_cast<int>(measurement.size());
   std::vector<int> indices(static_cast<std::size_t>(n));
   std::vector<double> innovation(static_cast<std::size_t>(n));
@@ -307,7 +335,7 @@ bool EkfNode::correct(const Measurement& measurement, double threshold) {
         item.state_index == YAW ? wrap_angle(difference) : difference;
     for (int c = 0; c < n; ++c) {
       const auto& other = measurement[static_cast<std::size_t>(c)];
-      double value = covariance_[static_cast<std::size_t>(item.state_index * 5 + other.state_index)];
+      double value = covariance_[static_cast<std::size_t>(item.state_index * dim + other.state_index)];
       if (r == c) {
         value += item.variance;
       }
@@ -327,51 +355,51 @@ bool EkfNode::correct(const Measurement& measurement, double threshold) {
     return false;
   }
 
-  std::vector<double> gain(static_cast<std::size_t>(5 * n));
-  for (int r = 0; r < 5; ++r) {
+  std::vector<double> gain(static_cast<std::size_t>(dim * n));
+  for (int r = 0; r < dim; ++r) {
     for (int c = 0; c < n; ++c) {
       double value = 0.0;
       for (int k = 0; k < n; ++k) {
-        value += covariance_[static_cast<std::size_t>(r * 5 + indices[static_cast<std::size_t>(k)])] *
+        value += covariance_[static_cast<std::size_t>(r * dim + indices[static_cast<std::size_t>(k)])] *
                  s_inv[static_cast<std::size_t>(k * n + c)];
       }
       gain[static_cast<std::size_t>(r * n + c)] = value;
     }
   }
-  std::array<double, 5> correction{};
-  for (int r = 0; r < 5; ++r) {
+  std::array<double, 8> correction{};
+  for (int r = 0; r < dim; ++r) {
     for (int c = 0; c < n; ++c) {
       correction[static_cast<std::size_t>(r)] +=
           gain[static_cast<std::size_t>(r * n + c)] * innovation[static_cast<std::size_t>(c)];
     }
   }
-  for (int i = 0; i < 5; ++i) {
+  for (int i = 0; i < dim; ++i) {
     state_[static_cast<std::size_t>(i)] += correction[static_cast<std::size_t>(i)];
   }
   state_[YAW] = wrap_angle(state_[YAW]);
 
-  Matrix5 reduced{};
-  for (int r = 0; r < 5; ++r) {
-    for (int c = 0; c < 5; ++c) {
+  Matrix reduced{};
+  for (int r = 0; r < dim; ++r) {
+    for (int c = 0; c < dim; ++c) {
       double value = 0.0;
       for (int k = 0; k < n; ++k) {
         value += gain[static_cast<std::size_t>(r * n + k)] *
-                 covariance_[static_cast<std::size_t>(indices[static_cast<std::size_t>(k)] * 5 + c)];
+                 covariance_[static_cast<std::size_t>(indices[static_cast<std::size_t>(k)] * dim + c)];
       }
-      reduced[static_cast<std::size_t>(r * 5 + c)] = value;
+      reduced[static_cast<std::size_t>(r * dim + c)] = value;
     }
   }
-  Matrix5 updated{};
-  for (int r = 0; r < 5; ++r) {
-    for (int c = 0; c < 5; ++c) {
-      updated[static_cast<std::size_t>(r * 5 + c)] =
-          covariance_[static_cast<std::size_t>(r * 5 + c)] - reduced[static_cast<std::size_t>(r * 5 + c)];
+  Matrix updated{};
+  for (int r = 0; r < dim; ++r) {
+    for (int c = 0; c < dim; ++c) {
+      updated[static_cast<std::size_t>(r * dim + c)] =
+          covariance_[static_cast<std::size_t>(r * dim + c)] - reduced[static_cast<std::size_t>(r * dim + c)];
     }
   }
-  for (int r = 0; r < 5; ++r) {
-    for (int c = 0; c < 5; ++c) {
-      covariance_[static_cast<std::size_t>(r * 5 + c)] =
-          (updated[static_cast<std::size_t>(r * 5 + c)] + updated[static_cast<std::size_t>(c * 5 + r)]) / 2.0;
+  for (int r = 0; r < dim; ++r) {
+    for (int c = 0; c < dim; ++c) {
+      covariance_[static_cast<std::size_t>(r * dim + c)] =
+          (updated[static_cast<std::size_t>(r * dim + c)] + updated[static_cast<std::size_t>(c * dim + r)]) / 2.0;
     }
   }
   return true;
@@ -383,27 +411,38 @@ void EkfNode::publish_filtered(double stamp) {
   const double yaw = state_[YAW];
   const double v = state_[V];
   const double w = state_[W];
+  const int n = n_;
+  const double z = n == 5 ? 0.0 : state_[Z];
 
   msgs::Odometry odometry;
   odometry.header.stamp = stamp;
   odometry.header.frame_id = odom_frame_.value();
   odometry.child_frame_id = base_link_frame_.value();
-  odometry.pose.pose.position = {x, y, 0.0};
+  odometry.pose.pose.position = {x, y, z};
   odometry.pose.pose.orientation = math::from_yaw(yaw);
-  for (const int a : {X, Y, YAW}) {
-    for (const int b : {X, Y, YAW}) {
-      const int row = a == X ? 0 : (a == Y ? 1 : 5);
-      const int col = b == X ? 0 : (b == Y ? 1 : 5);
-      odometry.pose.covariance[static_cast<std::size_t>(row * 6 + col)] =
-          covariance_[static_cast<std::size_t>(a * 5 + b)];
+  // 상태 → ROS 6 x 6 공분산의 자리 (pose: x y z roll pitch yaw, twist: vx vy vz vroll vpitch vyaw)
+  const auto pose_row = [](int i) { return i == X ? 0 : (i == Y ? 1 : (i == Z ? 2 : 5)); };
+  const auto twist_row = [](int i) { return i == V ? 0 : (i == VY ? 1 : (i == VZ ? 2 : 5)); };
+  const std::vector<int> pose_states = n == 5 ? std::vector<int>{X, Y, YAW} : std::vector<int>{X, Y, Z, YAW};
+  const std::vector<int> twist_states = n == 5 ? std::vector<int>{V, W} : std::vector<int>{V, VY, VZ, W};
+  for (const int a : pose_states) {
+    for (const int b : pose_states) {
+      odometry.pose.covariance[static_cast<std::size_t>(pose_row(a) * 6 + pose_row(b))] =
+          covariance_[static_cast<std::size_t>(a * n + b)];
     }
   }
   odometry.twist.twist.linear.x = v;
+  if (n == 8) {
+    odometry.twist.twist.linear.y = state_[VY];
+    odometry.twist.twist.linear.z = state_[VZ];
+  }
   odometry.twist.twist.angular.z = w;
-  odometry.twist.covariance[0] = covariance_[static_cast<std::size_t>(V * 5 + V)];
-  odometry.twist.covariance[5] = covariance_[static_cast<std::size_t>(V * 5 + W)];
-  odometry.twist.covariance[30] = covariance_[static_cast<std::size_t>(W * 5 + V)];
-  odometry.twist.covariance[35] = covariance_[static_cast<std::size_t>(W * 5 + W)];
+  for (const int a : twist_states) {
+    for (const int b : twist_states) {
+      odometry.twist.covariance[static_cast<std::size_t>(twist_row(a) * 6 + twist_row(b))] =
+          covariance_[static_cast<std::size_t>(a * n + b)];
+    }
+  }
   publish(FILTERED_TOPIC_NAME, std::move(odometry));
 
   if (publish_tf_.value()) {
@@ -411,7 +450,7 @@ void EkfNode::publish_filtered(double stamp) {
     transform.header.stamp = stamp;
     transform.header.frame_id = odom_frame_.value();
     transform.child_frame_id = base_link_frame_.value();
-    transform.transform.translation = {x, y, 0.0};
+    transform.transform.translation = {x, y, z};
     transform.transform.rotation = math::from_yaw(yaw);
     broadcaster_.send_transform(transform);
   }
