@@ -89,9 +89,12 @@ std::vector<msgs::Point> scan_to_points(const msgs::LaserScan& scan, const msgs:
   std::vector<msgs::Point> points;
   points.reserve(scan.ranges.size());
   const double yaw = math::yaw_of(sensor.rotation);
+  const double low = std::max(min_range, scan.range_min);
+  double high = max_range > 0.0 ? max_range : std::numeric_limits<double>::infinity();
+  if (scan.range_max > 0.0) high = std::min(high, scan.range_max);
   for (std::size_t i = 0; i < scan.ranges.size(); ++i) {
     const double range = scan.ranges[i];
-    if (!std::isfinite(range) || range < min_range || range > max_range) continue;
+    if (!std::isfinite(range) || range < low || range > high) continue;
     const double angle = scan.angle_min + static_cast<double>(i) * scan.angle_increment + yaw;
     points.push_back(
         {sensor.translation.x + range * std::cos(angle), sensor.translation.y + range * std::sin(angle), 0.0});

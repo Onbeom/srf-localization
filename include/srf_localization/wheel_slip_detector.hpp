@@ -29,7 +29,7 @@ struct WheelSlip {
 };
 
 // Compares the motion reported by the wheels with the motion seen by the lidar, over a sliding window of keyframe
-// pairs. Wheels that turn while the body stays behind (a pulled cable, a blocked robot, a wheel in the air) make the
+// pairs. Wheels that turn while the body stays behind (held back, blocked, a wheel in the air) make the
 // two disagree. Not thread-safe.
 class WheelSlipDetector {
  public:

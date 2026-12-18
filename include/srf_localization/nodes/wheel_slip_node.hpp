@@ -13,7 +13,7 @@
 namespace srf_localization {
 
 // Compares wheel odometry with the motion seen by the lidar and reports when the wheels turn but the robot does not
-// follow (a pulled cable, a blocked robot, a wheel in the air).
+// follow (held back, blocked, a wheel in the air).
 //   in:  odom (Odometry), scan (LaserScan), TF base -> lidar
 //   out: wheel_slip (Bool, latched, on change), diagnostics "<node>: wheel slip"
 // It only reports. Stopping the robot is the application's decision.

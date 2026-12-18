@@ -24,7 +24,7 @@ SRF_TEST(wheel_slip_node_publishes_when_the_robot_stays_behind) {
   srf_tf::StaticTransformBroadcaster mount(monitor);
   srf_engine::msgs::TransformStamped lidar;
   lidar.header.frame_id = "base_footprint";
-  lidar.child_frame_id = "base_scan";
+  lidar.child_frame_id = "laser";
   mount.send_transform(lidar);
 
   // The wheels turn steadily; the body follows for the first 60 deg and is held after that.

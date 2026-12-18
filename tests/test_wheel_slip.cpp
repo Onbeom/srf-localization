@@ -81,11 +81,17 @@ SRF_TEST(scan_to_points_applies_the_sensor_pose_and_limits) {
   scan.angle_increment = std::numbers::pi / 2.0;
   scan.ranges = {1.0F, 0.1F, 2.0F, INFINITY};  // front, left (too close), back, right (nothing)
   srf_engine::msgs::Transform sensor;
-  sensor.translation.x = -0.064;
+  sensor.translation.x = -0.1;
   const auto points = scan_to_points(scan, sensor, 0.25, 3.5, 250);
   CHECK_EQ(std::size_t{2}, points.size());
-  CHECK_NEAR(0.936, points[0].x, 1e-6);
-  CHECK_NEAR(-2.064, points[1].x, 1e-6);
+  CHECK_NEAR(0.9, points[0].x, 1e-6);
+  CHECK_NEAR(-2.1, points[1].x, 1e-6);
+  scan.range_min = 0.05;
+  scan.range_max = 1.5;  // 0 = the scan's own limits: the 0.1 return comes back, the 2.0 one goes
+  const auto own = scan_to_points(scan, sensor, 0.0, 0.0, 250);
+  CHECK_EQ(std::size_t{2}, own.size());
+  CHECK_NEAR(-0.1, own[1].x, 1e-6);
+  CHECK_NEAR(0.1, own[1].y, 1e-6);
   CHECK_EQ(std::size_t{100}, scan_to_points(scan_room({}), {}, 0.1, 10.0, 100).size());
 }
 

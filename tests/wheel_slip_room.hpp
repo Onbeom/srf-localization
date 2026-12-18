@@ -23,7 +23,7 @@ inline srf_engine::msgs::LaserScan scan_room(const srf_engine::msgs::Pose2D& pos
                                            {0.8, 1.0, 0.8, 0.6}}};
   srf_engine::msgs::LaserScan scan;
   scan.header.stamp = stamp;
-  scan.header.frame_id = "base_scan";
+  scan.header.frame_id = "laser";
   scan.angle_increment = std::numbers::pi / 180.0;
   scan.angle_max = 2.0 * std::numbers::pi;
   scan.range_min = 0.1;
