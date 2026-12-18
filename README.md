@@ -12,6 +12,7 @@ Part of the [srf family](https://github.com/dooboostore-robotics/srf#the-srf-fam
 | `srf_localization/nodes/ekf_node.hpp` | `EkfNode`, `FILTERED_TOPIC_NAME` — [docs](docs/ekf.md) |
 | `srf_localization/nodes/icp_odometry_node.hpp` | `IcpOdometryNode` (node), `IcpOdometry` (the algorithm, no node) — [below](#icp_odometry--odometry-from-point-clouds-alone) |
 | `srf_localization/nodes/visual_odometry_node.hpp` | `VisualOdometryNode` (node), `VisualOdometry` (the algorithm, no node) — [below](#visual_odometry--odometry-from-one-camera-with-or-without-an-imu) |
+| `srf_localization/nodes/wheel_slip_node.hpp` | `WheelSlipNode`: the wheels turn but the lidar sees no motion — [docs](docs/wheel_slip.md) |
 
 **3D (robots with altitude, e.g. drones)**: `ekf` with `two_d_mode: false` (opt-in, default `true` = ground robot, unchanged) also estimates `z`, `vy`, `vz` from odom (config indices 2, 7, 8) and publishes them in `odometry/filtered` and the TF. Wheel odometry stays 2D (wheels give no height). Map-based `map → odom` is srf-cartographer; `icp_odometry` here only gives the continuous `odom → base` it corrects.
 

@@ -12,6 +12,7 @@
 | `srf_localization/nodes/ekf_node.hpp` | `EkfNode`, `FILTERED_TOPIC_NAME` — [문서](docs/ekf.md) |
 | `srf_localization/nodes/icp_odometry_node.hpp` | `IcpOdometryNode` (node), `IcpOdometry` (알고리즘, node 없음) — [아래](#icp_odometry--점구름만으로-하는-odometry) |
 | `srf_localization/nodes/visual_odometry_node.hpp` | `VisualOdometryNode` (node), `VisualOdometry` (알고리즘, node 없음) — [아래](#visual_odometry--카메라-하나로-하는-odometry-imu-는-있어도-없어도) |
+| `srf_localization/nodes/wheel_slip_node.hpp` | `WheelSlipNode`: 바퀴는 도는데 라이다로는 안 움직인다 — [문서](docs/wheel_slip.md) |
 
 **3D (드론처럼 높이가 있는 로봇)**: `ekf` 에 `two_d_mode: false` 를 주면 (opt-in, 기본 `true` = 지상 로봇, 예전과 같다) odom 의 `z`, `vy`, `vz` (config 자리 2, 7, 8) 도 추정해 `odometry/filtered` 와 TF 에 낸다. 바퀴 odometry 는 2D 그대로 (바퀴로는 높이를 알 수 없다). 지도 기반 `map → odom` 은 srf-cartographer — 여기 `icp_odometry` 는 그것이 고칠 바탕인 `odom → base` 를 끊임없이 낼 뿐이다.
 
