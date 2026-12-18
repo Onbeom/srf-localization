@@ -256,9 +256,13 @@ void EkfNode::on_timer() {
   // 예전에는 그 측정을 버려서 odom이 끊기고 SLAM 스캔이 거절됐다. 아주 늦은 것만 버리고,
   // 조금 늦은 것은 현재 시각으로 클램프해 반영한다 (속도 측정이라 dt=0으로 적용해도 안전).
   constexpr double kLateTolerance = 0.25;  // 시뮬레이션 초
+  constexpr double kClockReset = 5.0;      // 이보다 뒤로 가면 늦은 값이 아니라 시계가 다시 시작한 것
   for (auto& pending : queue) {
     if (!time_) {
       time_ = pending.stamp;  // 첫 값의 시각에서 원점으로 시작한다
+    }
+    if (*time_ - pending.stamp > kClockReset) {
+      time_ = pending.stamp;  // 시계가 뒤로 갔다 (시뮬레이터 리셋 · bag 반복): 늦은 값으로 보면 그 뒤 모든 측정을 버린다
     }
     if (pending.stamp < *time_) {
       if (*time_ - pending.stamp > kLateTolerance) {
