@@ -14,8 +14,8 @@ namespace srf_localization {
 struct WheelSlipMonitorOptions {
   double keyframe_angle = 0.1745;   // rad (10 deg), match a scan once the wheels turned the robot this much ...
   double keyframe_distance = 0.10;  // m ... or drove it this far
-  double min_range = 0.25;          // m, closer returns are parts of the robot
-  double max_range = 3.5;           // m
+  double min_range = 0.0;           // m, 0 = the scan's range_min. Set it beyond parts of the robot the lidar sees
+  double max_range = 0.0;           // m, 0 = the scan's range_max
   std::size_t max_points = 250;     // per scan; matching time grows with the square of this
   WheelSlipOptions slip;
 };

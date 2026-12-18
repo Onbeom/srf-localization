@@ -1,6 +1,6 @@
 # wheel_slip — the wheels turn, but does the robot move?
 
-> **Summary**: Compares the motion reported by wheel odometry with the motion seen by the lidar, and publishes `wheel_slip` = `true` while the wheels run ahead of the body: a pulled cable, a robot pushing against something, a wheel in the air or on a loose surface.
+> **Summary**: Compares the motion reported by wheel odometry with the motion seen by the lidar, and publishes `wheel_slip` = `true` while the wheels run ahead of the body: something holding the robot back, a robot pushing against an obstacle, a wheel in the air or on a loose surface. It needs a differential-drive odometry and one 2D lidar; nothing else about the robot is assumed.
 
 ## When to use
 
@@ -47,8 +47,8 @@ All of them are read once, when the node is created.
 
 | Name | Type | Default | Validation | Description |
 |---|---|---|---|---|
-| `min_range` | double | `0.25` | > 0 | Closer returns are the robot's own parts (m) |
-| `max_range` | double | `3.5` | > 0 | Farther returns are ignored (m) |
+| `min_range` | double | `0.0` | ≥ 0 | Closer returns are ignored (m). 0 = the scan's `range_min`. **Set it** when the lidar sees parts of the robot itself (arm, mast, bumper): they move with the robot and look like a robot that does not move |
+| `max_range` | double | `0.0` | ≥ 0 | Farther returns are ignored (m). 0 = the scan's `range_max` |
 | `max_points` | int | `250` | ≥ 20 | Points per scan; the matching time grows with the square of this |
 | `rotation_window` | double | `0.5236` | > 0 | Wheel rotation needed before judging (rad, 30°) |
 | `rotation_tolerance` | double | `0.1047` | > 0 | Allowed difference (rad, 6°) … |
@@ -72,24 +72,11 @@ node.subscribe<srf_engine::msgs::Bool>("wheel_slip", [&](const srf_engine::msgs:
 
 `WheelSlipMonitor` (`wheel_slip_monitor.hpp`) is the same logic without topics and TF, for replaying recordings.
 
-## Measured on a real robot
-
-TurtleBot3 Waffle + OpenMANIPULATOR-X, LDS lidar at 10 Hz, indoors:
-
-| Data | Result |
-|---|---|
-| 19 recordings, 2.4 h, 15,100° of wheel rotation, 19.8 m of straight motion | no report |
-| The same recordings with the wheel motion scaled up, as if the body stayed behind | ×1.3 and above: reported in all 17 recordings with enough motion; ×1.2: in 14 of 17 |
-| Logged rotations of 176 earlier runs (wheel and lidar angle per keyframe) | reported in 10 runs: the ones where the lidar rotation suddenly dropped to 0 – 75 % of the wheel rotation |
-| Time per match (desktop CPU, `-O2`) | median 1 ms, worst 8 ms |
-
-A real straight-line slip was not part of the recordings; that branch is covered by the scaled data and the unit tests only.
-
 ## Caveats and limitations
 
 - The lidar must see walls or other fixed things within `max_range`. In a long bare corridor the motion along it cannot be measured; the match then keeps the wheel motion and a slip stays unnoticed.
 - A slip is reported after 30° or 0.20 m of wheel motion at the earliest.
-- Less than 25 % of rotation slip (50 % on a straight line) is not reported. Wheel odometry itself was off by 5 % on the test robot.
+- Less than 25 % of rotation slip (50 % on a straight line) is not reported with the defaults. Keep the tolerances above the normal error of the robot's wheel odometry.
 
 ## Related docs
 

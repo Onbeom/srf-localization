@@ -20,8 +20,8 @@ struct ScanMatch {
 };
 
 // Finite ranges of `scan` as points in the base frame. `sensor` is the lidar pose in the base frame (its yaw included).
-// Returns closer than `min_range` (the robot's own parts) or beyond `max_range` are dropped, and at most `max_points`
-// evenly spaced points are kept.
+// Returns closer than `min_range` or beyond `max_range` are dropped (0 = only the scan's own `range_min` / `range_max`),
+// and at most `max_points` evenly spaced points are kept.
 [[nodiscard]] std::vector<srf_engine::msgs::Point> scan_to_points(const srf_engine::msgs::LaserScan& scan,
                                                                   const srf_engine::msgs::Transform& sensor,
                                                                   double min_range, double max_range,

@@ -24,8 +24,9 @@ WheelSlipNode::WheelSlipNode(Context& context, std::string name, std::map<std::s
   const auto share = [](const double& value) { return value >= 0.0 && value <= 1.0; };
   WheelSlipMonitorOptions options;
   auto& slip = options.slip;
-  options.min_range = declare_parameter<double>("min_range", options.min_range, positive).value();
-  options.max_range = declare_parameter<double>("max_range", options.max_range, positive).value();
+  const auto not_negative = [](const double& value) { return value >= 0.0; };
+  options.min_range = declare_parameter<double>("min_range", options.min_range, not_negative).value();
+  options.max_range = declare_parameter<double>("max_range", options.max_range, not_negative).value();
   options.max_points = static_cast<std::size_t>(declare_parameter("max_points", static_cast<int>(options.max_points),
                                                                   [](const std::int64_t& value) { return value >= 20; })
                                                     .value());
