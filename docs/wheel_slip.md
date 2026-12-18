@@ -72,6 +72,12 @@ node.subscribe<srf_engine::msgs::Bool>("wheel_slip", [&](const srf_engine::msgs:
 
 `WheelSlipMonitor` (`wheel_slip_monitor.hpp`) is the same logic without topics and TF, for replaying recordings.
 
+## Differences from ROS 2
+
+- ROS 2 has no node with this role. Nav2's progress checker (`progress_checker.*` on the controller server) fails a goal when the robot pose stops changing, but it reads that pose in the local costmap frame, usually `odom`, and `odom` keeps moving while the wheels slip. robot_localization's `*_rejection_threshold` drops a measurement that disagrees, without reporting it.
+- Only standard interfaces: `nav_msgs/Odometry`, `sensor_msgs/LaserScan` and TF in; `diagnostic_msgs/DiagnosticArray` on `diagnostics` (the usual ROS 2 way to report hardware trouble, collected by `diagnostic_aggregator`) and `std_msgs/Bool` on `wheel_slip` out.
+- It only reports and never publishes `cmd_vel`. A system without this node is unchanged.
+
 ## Caveats and limitations
 
 - The lidar must see walls or other fixed things within `max_range`. In a long bare corridor the motion along it cannot be measured; the match then keeps the wheel motion and a slip stays unnoticed.
