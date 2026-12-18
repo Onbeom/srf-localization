@@ -29,7 +29,7 @@ sequenceDiagram
     T->>Q: drain the whole queue
     T->>T: sort by time
     loop for each measurement
-        T->>T: if earlier than last time, late++ and skip
+        T->>T: more than 0.25 s old: late++ and skip
         T->>T: predict(dt) — constant-velocity model
         T->>T: correct(pose) / correct(twist) — if it passes the distance check
     end
@@ -44,7 +44,7 @@ sequenceDiagram
    - Usable from `odom0`: position x, y, yaw / velocity vx, vyaw.
    - Usable from `imu0`: orientation yaw (only when the IMU provides orientation — `orientation_covariance[0] == -1` means no orientation) / angular velocity vyaw.
 2. **Variance**: measurement variance is read from the message covariance (odom: pose `[0]`, `[7]`, `[35]` / twist `[0]`, `[35]`; imu: `orientation_covariance[8]`, `angular_velocity_covariance[8]`). A 0 is raised to `1e-9` to avoid numerical problems.
-3. **Queue + timer**: sensor callbacks only push measurements onto the queue. A `frequency` Hz timer drains the queue, **sorts it by time**, and processes measurements one by one. The time of the first measurement becomes the origin; old measurements that arrive later than an already-processed time are dropped and counted in `late()`.
+3. **Queue + timer**: sensor callbacks only push measurements onto the queue. A `frequency` Hz timer drains the queue, **sorts it by time**, and processes measurements one by one. The time of the first measurement becomes the origin; a measurement up to 0.25 s older than the last processed time is applied at that time (no prediction), one older than that is dropped and counted in `late()`, and one more than 5 s older means the clock restarted (simulator reset, looping bag): the filter time jumps back to it and processing continues with the current state and covariance.
 4. **Predict**: `x += v·cos(yaw)·dt`, `y += v·sin(yaw)·dt`, `yaw += w·dt` (v and w unchanged). Covariance is `F·P·Fᵀ + Q·dt` (`Q` = the five relevant elements of `process_noise_covariance`).
 5. **Correct + reject**: if the squared Mahalanobis distance of the innovation (measurement − prediction) exceeds `threshold²`, that measurement group is dropped and counted in `rejected()`. The pose group and the twist group are checked **separately**. The default threshold is infinity (no rejection).
 6. **Relative IMU orientation (`imu0_relative`)**: when enabled, the first IMU yaw received is taken as 0 and only differences are used afterward (to align with the odom origin when a magnetometer reports absolute yaw relative to north).
