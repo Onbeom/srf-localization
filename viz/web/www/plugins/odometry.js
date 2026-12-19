@@ -113,9 +113,9 @@ function draw3dOdometry() {
 
 export function init(viewerHost) {
   bindHost(viewerHost);
-  host.addOverlay({ key: 'odom', label: 'Odom', color: '#ff5fd2' });
-  host.addOverlay({ key: 'filtered', label: 'Odometry filtered', color: '#50dcff' });
-  host.addOverlay({ key: 'trail', label: 'Robot trail (지나온 길)', color: 'linear-gradient(#1b2230 20%, #ffffff 20% 80%, #1b2230 80%)' });  // 흰 선 · 어두운 테두리
+  host.addOverlay({ key: 'odom', topics: ['odom'], label: 'Odom', color: '#ff5fd2' });
+  host.addOverlay({ key: 'filtered', topics: ['odometry/filtered'], label: 'Odometry filtered', color: '#50dcff' });
+  host.addOverlay({ key: 'trail', topics: ['odometry/filtered'], label: 'Robot trail (지나온 길)', color: 'linear-gradient(#1b2230 20%, #ffffff 20% 80%, #1b2230 80%)' });  // 흰 선 · 어두운 테두리
   // drawTrail 은 trail 을 꺼도 지나온 길을 계속 모은다 (그리기만 건너뛴다)
   host.addOverlay({ order: 46, order3d: 33, draw2d: in2d(() => { drawTrail(); drawOdometry(); }), draw3d: in3d(draw3dOdometry) });
 }
