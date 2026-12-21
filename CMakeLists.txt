@@ -59,14 +59,15 @@ if(SRF_LOCALIZATION_BUILD_TESTS)
     tests/test_diff_drive_odometry.cpp
     tests/test_ekf.cpp
     tests/test_ekf_3d.cpp
+    tests/test_odometry_summary.cpp
     ${SRF_ENGINE_SOURCE_DIR}/tests/test_main.cpp)
-  target_include_directories(srf_localization_tests PRIVATE ${SRF_ENGINE_SOURCE_DIR}/tests)
+  target_include_directories(srf_localization_tests PRIVATE ${SRF_ENGINE_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/viz/core)
   target_link_libraries(srf_localization_tests PRIVATE srf_localization::srf_localization)
   target_compile_options(srf_localization_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME srf_localization_tests COMMAND srf_localization_tests)
 endif()
 
-# Viewer plugin (optional): built only when srf_viz::web exists (srf-viz added before this library).
+# Viewer plugins (optional): built only when the srf_viz targets (qt · web · tui) exist (srf-viz added before this library).
 # App viewers built elsewhere add viz/ themselves, like srf-nav's viz/.
 add_subdirectory(viz)
 
