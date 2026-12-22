@@ -1,5 +1,6 @@
 #include "tui/odometry_page.hpp"
 
+#include <cmath>
 #include <cstdio>
 #include <numbers>
 
@@ -12,12 +13,23 @@ namespace srf_localization::viz {
 namespace core = srf_viz::core;
 namespace tui = srf_viz::tui;
 
+namespace {
+constexpr double kTopLinear = 0.3, kTopAngular = 2.0;  // 물결의 맨 위 (실내 로봇이 빠르게 갈 때)
+}
+
 OdometryPage::OdometryPage(OdometryModel& model, core::MapScene& map) : Menu("주행 기록", Place::Main), model_(model) {
   for (const auto& [key, id] : {std::pair{"1", "odom"}, std::pair{"2", "odometry_filtered"}}) {
     core::Layer* layer = map.layer(id);
     if (layer == nullptr) continue;
     add<tui::ToggleItem>(key, "지도에 " + layer->title(), [layer] { return layer->visible(); }, [layer](bool on) { layer->set_visible(on); });
   }
+}
+
+void OdometryPage::tick() {
+  const auto now = model_.filtered() ? model_.filtered() : model_.wheel();
+  if (!now) return;
+  linear_.sample(std::abs(now->linear()));
+  angular_.sample(std::abs(now->angular()));
 }
 
 tui::Lines OdometryPage::center_lines() {
@@ -27,6 +39,16 @@ tui::Lines OdometryPage::center_lines() {
   lines.push_back(wheel ? tui::Line{"바퀴 (odom)      " + wheel->text(), core::Tone::Accent} : tui::Line{"바퀴 (odom): 없음", core::Tone::Dim});
   lines.push_back(filtered ? tui::Line{"EKF (filtered)   " + filtered->text(), core::Tone::Info}
                            : tui::Line{"EKF (odometry/filtered): 없음 — ekf 노드가 없거나 아직 안 왔다", core::Tone::Dim});
+  if (const auto now = filtered ? filtered : wheel) {
+    const auto number = [](double value, const char* unit) {
+      char text[32];
+      std::snprintf(text, sizeof(text), "%+.2f %s", value, unit);
+      return std::string(text);
+    };
+    lines.push_back({""});
+    lines.push_back({.text = "속도", .figure = core::Wave{linear_.values(), kTopLinear}, .value = number(now->linear(), "m/s")});
+    lines.push_back({.text = "회전", .figure = core::Wave{angular_.values(), kTopAngular}, .value = number(now->angular(), "rad/s")});
+  }
   if (const auto gap = model_.gap()) {
     char text[96];
     std::snprintf(text, sizeof(text), "차이 (EKF − 바퀴): %.3f m · %.1f°", gap->distance, gap->yaw * 180.0 / std::numbers::pi);
